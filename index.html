@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="description" content="عالم التسوق - تسوق بسهولة">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>عالم التسوق | SHOPPING WORLD</title>
+<style>
+:root{--gold:#d5ad55;--bg:#0b0b0b;--panel:#171717;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:Tahoma,Arial,sans-serif}
+header{padding:24px 16px;text-align:center;border-bottom:1px solid #57451f;background:linear-gradient(140deg,#050505,#211a0b)}
+h1{color:var(--gold);margin:0;font-size:28px}header p{color:#ddd;margin:8px 0 0}
+main{max-width:900px;margin:auto;padding:16px}.intro{padding:16px;background:var(--panel);border:1px solid #57451f;border-radius:14px;margin-bottom:16px}
+h2{color:var(--gold);font-size:19px}.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.product{background:var(--panel);border:1px solid #333;border-radius:12px;padding:14px}.product strong{display:block;margin-bottom:8px}
+.price{color:var(--gold);margin:8px 0}.btn{border:0;border-radius:9px;background:var(--gold);color:#111;font-weight:bold;padding:11px 14px;cursor:pointer}
+.secondary{background:#292929;color:#fff;border:1px solid #555}.cart,.admin{margin-top:18px;padding:16px;border:1px solid #57451f;border-radius:14px;background:var(--panel)}
+input,textarea{width:100%;padding:12px;margin:6px 0 12px;border-radius:8px;border:1px solid #555;background:#090909;color:white}
+small,.muted{color:var(--muted)}.line{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid #333;padding:8px 0}
+footer{text-align:center;color:#888;padding:25px}
+</style>
+</head>
+<body>
+<header><h1>عالم التسوق</h1><p>SHOPPING WORLD · تسوّق بسهولة</p></header>
+<main>
+<section class="intro"><h2>أهلاً بك في عالم التسوق</h2><p>اختار منتجاتك وأرسل طلبك، والدفع نقداً عند الاستلام.</p><small>نسخة تجريبية مجانية — المنتجات المعروضة أمثلة ويمكن تعديلها.</small></section>
+<h2>المنتجات</h2><div id="products" class="products"></div>
+<section class="cart"><h2>سلة المشتريات</h2><div id="cart"></div><p id="total" class="price">المجموع: 0 د.ع</p>
+<h2>بيانات التوصيل</h2>
+<label>الاسم</label><input id="customer" placeholder="اسم الزبون">
+<label>رقم الهاتف</label><input id="phone" inputmode="tel" placeholder="07xxxxxxxxx">
+<label>المحافظة والعنوان</label><textarea id="address" rows="2" placeholder="المحافظة، المنطقة، أقرب نقطة دالة"></textarea>
+<button class="btn" onclick="sendOrder()">إرسال الطلب عبر واتساب</button>
+</section>
+<section class="admin"><h2>إدارة المنتجات على هذا الجهاز</h2><p class="muted">هذه الإدارة محلية على نفس المتصفح فقط، وليست لوحة تحكم مشتركة.</p>
+<input id="newName" placeholder="اسم المنتج"><input id="newPrice" type="number" placeholder="السعر بالدينار">
+<button class="btn secondary" onclick="addProduct()">إضافة منتج</button>
+</section>
+</main><footer>© عالم التسوق</footer>
+<script>
+const defaultProducts=[{id:1,name:"منتج تجريبي 1",price:10000},{id:2,name:"منتج تجريبي 2",price:15000},{id:3,name:"منتج تجريبي 3",price:20000}];
+let products=JSON.parse(localStorage.getItem("sw_products")||"null")||defaultProducts;
+let cart=JSON.parse(localStorage.getItem("sw_cart")||"[]");
+function save(){localStorage.setItem("sw_products",JSON.stringify(products));localStorage.setItem("sw_cart",JSON.stringify(cart))}
+function money(n){return Number(n).toLocaleString("en-US")+" د.ع"}
+function render(){
+ document.getElementById("products").innerHTML=products.map(p=>`<article class="product"><strong>${escapeHtml(p.name)}</strong><div class="price">${money(p.price)}</div><button class="btn" onclick="addCart(${p.id})">أضف للسلة</button> <button class="btn secondary" onclick="removeProduct(${p.id})">حذف</button></article>`).join("");
+ document.getElementById("cart").innerHTML=cart.length?cart.map((p,i)=>`<div class="line"><span>${escapeHtml(p.name)} × ${p.qty}</span><span>${money(p.price*p.qty)} <button class="btn secondary" onclick="delCart(${i})">×</button></span></div>`).join(""):"السلة فارغة";
+ document.getElementById("total").textContent="المجموع: "+money(cart.reduce((s,p)=>s+p.price*p.qty,0));
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function addCart(id){let p=products.find(x=>x.id===id);if(!p)return;let x=cart.find(x=>x.id===id);x?x.qty++:cart.push({...p,qty:1});save();render()}
+function delCart(i){cart.splice(i,1);save();render()}
+function addProduct(){let n=document.getElementById("newName").value.trim(),p=Number(document.getElementById("newPrice").value);if(!n||p<=0){alert("اكتب اسم المنتج وسعر صحيح");return}products.push({id:Date.now(),name:n,price:p});save();render();document.getElementById("newName").value="";document.getElementById("newPrice").value=""}
+function removeProduct(id){products=products.filter(p=>p.id!==id);cart=cart.filter(p=>p.id!==id);save();render()}
+function sendOrder(){if(!cart.length){alert("السلة فارغة");return}let name=document.getElementById("customer").value.trim(),phone=document.getElementById("phone").value.trim(),address=document.getElementById("address").value.trim();if(!name||!phone||!address){alert("يرجى إكمال بيانات التوصيل");return}
+let lines=cart.map(p=>`${p.name} × ${p.qty} = ${money(p.price*p.qty)}`).join("\n"),total=cart.reduce((s,p)=>s+p.price*p.qty,0);
+let msg=`طلب جديد من عالم التسوق\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n\n${lines}\n\nالمجموع: ${money(total)}\nالدفع: نقداً عند الاستلام`;
+location.href="https://wa.me/9647810250745?text="+encodeURIComponent(msg)}
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+render();
+</script>
+</body></html>
